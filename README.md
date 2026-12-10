@@ -5,15 +5,17 @@ Autor: Andrés Hoyos.
 
 **Tablero:** https://script.google.com/macros/s/AKfycbxEZdd3P6n9DjJY61Ibc3fTzP5QS842IppTVN4uzcpswJKpInJc_VIUD7gQgt2bHmb7/exec
 
-> La nota técnica y el ZIP se agregan en la Fase 5.
+**Repositorio:** https://github.com/andreshoy/prueba-sdh-presupuesto-2025
+
+> Si el navegador tiene varias cuentas de Google abiertas, Google puede reescribir el enlace como `/macros/u/1/...` y mostrar «No se pudo abrir el archivo». Use el enlace tal cual aparece arriba o ábralo en una ventana de incógnito.
 
 ## Entregables
 | Entregable | Ubicación |
 |---|---|
 | Enlace operativo al tablero (Google Apps Script) | [abrir tablero](https://script.google.com/macros/s/AKfycbxEZdd3P6n9DjJY61Ibc3fTzP5QS842IppTVN4uzcpswJKpInJc_VIUD7gQgt2bHmb7/exec) |
-| Código fuente reproducible | este repositorio (`apps_script/`, `src/`, `scripts/`) |
+| Código fuente reproducible | este repositorio; ZIP: `git archive --format=zip --prefix=prueba-sdh-presupuesto-2025/ -o dist/prueba-sdh-presupuesto-2025.zip v1.0` |
 | Instrucciones de ejecución | sección "Cómo ejecutar" |
-| Nota técnica (PDF, 1 página, 3 hallazgos) | `reports/` _(Fase 5)_ |
+| Nota técnica (PDF, 1 página, 3 hallazgos) | [`reports/nota_tecnica.pdf`](reports/nota_tecnica.pdf) (fuente: `nota_tecnica.html`) |
 | Declaración de uso de IA | [`docs/DECLARACION_IA.md`](docs/DECLARACION_IA.md) |
 
 ## Datos
@@ -30,6 +32,8 @@ uv run python scripts/validate_data.py        # chequeos de calidad y totales; e
 uv run python scripts/build_data.py           # genera apps_script/Data.html (datos embebidos del tablero)
 uv run python scripts/preview.py              # opcional: vista previa local en dist/preview.html
 ```
+Para regenerar el PDF de la nota: abrir `reports/nota_tecnica.html` en Chrome e imprimir a PDF, o
+`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-pdf-header-footer --print-to-pdf=reports/nota_tecnica.pdf reports/nota_tecnica.html`.
 
 Para publicar el tablero en una cuenta de Google propia:
 ```bash
@@ -71,4 +75,4 @@ La prueba se hizo con apoyo de un asistente de IA (Claude Code), y todo el proce
 - **Registros.** [`docs/CONTRIBUCIONES.md`](docs/CONTRIBUCIONES.md) (matriz humano vs IA),
   [`docs/sesiones/`](docs/sesiones/) (un log por fase) y
   [`docs/audit/audit_log.jsonl`](docs/audit/audit_log.jsonl) (registro automático de prompts y acciones).
-  Los commits llevan el prefijo `[HUMANO]` o `[IA]`, y cada fase tiene su tag (`fase-0` … `fase-5`).
+  Los commits llevan el prefijo `[HUMANO]` o `[IA]`, y cada fase tiene su tag (`fase-0` … `fase-4` y `v1.0` para la entrega).
