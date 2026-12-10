@@ -1,0 +1,9 @@
+{"ts": "2026-12-10T03:29:53+00:00", "actor": "IA", "event": "TOOL", "tool": "Bash", "target": "prueba del hook (Fase 0)"}
+{"ts": "2026-12-10T03:29:59+00:00", "actor": "IA", "event": "TOOL", "tool": "Bash", "target": "cd \"/Users/andreshoyos/Documents/Prueba SDH\" && cp \"/Users/andreshoyos/Documents/Wizeline ML/docs/sesiones/_plantilla.md\" docs/sesiones/_plantilla.md && sed -i '' 's/Código aprobado por Andrés/Código revisado por Andrés/; s/<!-- Archivos aprobados con approve.py (ver audit log). -->/<!-- Andrés revisa los diffs de cada commit [IA]. -->/; s/Punto del challenge/Entregable/' docs/sesiones/_plantilla.md && cat docs/sesiones/_plantilla.md | head -5"}
+{"ts": "2026-12-10T03:30:26+00:00", "actor": "IA", "event": "TOOL", "tool": "Write", "target": ".gitignore"}
+{"ts": "2026-12-10T03:30:26+00:00", "actor": "IA", "event": "TOOL", "tool": "Write", "target": "CLAUDE.md"}
+{"ts": "2026-12-10T03:30:26+00:00", "actor": "IA", "event": "TOOL", "tool": "Write", "target": "docs/PROTOCOLO_DATOS.md"}
+{"ts": "2026-12-10T03:30:26+00:00", "actor": "IA", "event": "TOOL", "tool": "Write", "target": "docs/CONTRIBUCIONES.md"}
+{"ts": "2026-12-10T03:30:26+00:00", "actor": "IA", "event": "TOOL", "tool": "Write", "target": "docs/DECLARACION_IA.md"}
+{"ts": "2026-12-10T03:30:53+00:00", "actor": "IA", "event": "TOOL", "tool": "Write", "target": "docs/sesiones/fase_0.md"}
+{"ts": "2026-12-10T03:30:54+00:00", "actor": "IA", "event": "TOOL", "tool": "Write", "target": "README.md"}

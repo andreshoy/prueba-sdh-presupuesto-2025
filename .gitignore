@@ -1,0 +1,24 @@
+# --- Credenciales: nunca se versionan ---
+.clasprc.json
+**/.clasprc.json
+*.pem
+.env
+credentials*.json
+client_secret*.json
+
+# --- Enunciado de la prueba (documento de la convocatoria, no se redistribuye) ---
+docs/enunciado/
+
+# --- Entregables generados (se adjuntan al correo, no se versionan) ---
+dist/
+
+# --- Entorno ---
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+node_modules/
+
+# --- Configuracion local de Claude Code (no compartida) ---
+.claude/settings.local.json
