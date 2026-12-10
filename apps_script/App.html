@@ -1,0 +1,339 @@
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Datos ----------
+  var D = window.SDH_DATA;
+  var ROWS = D.rows.map(function (r) {
+    return { cod: r[0], nombre: r[1], sector: r[2], tipoCG: r[3], tipoGasto: r[4],
+             ini: r[5], disp: r[6], comp: r[7], giros: r[8] };
+  });
+  var FILTERS = [
+    { id: 'f-sector', key: 'sector', all: 'Todos los sectores' },
+    { id: 'f-tipo-cg', key: 'tipoCG', all: 'Todos los tipos de centro gestor' },
+    { id: 'f-tipo-gasto', key: 'tipoGasto', all: 'Todos los tipos de gasto' },
+    { id: 'f-entidad', key: 'nombre', all: 'Todas las entidades' }
+  ];
+  var state = { sector: '', tipoCG: '', tipoGasto: '', nombre: '', rankLevel: 'Sector', tableLevel: 'detalle' };
+
+  // ---------- Utilidades ----------
+  function pct(a, b) { return b > 0 ? a / b : null; }
+  var nf1 = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  var nf2 = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var nf0 = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
+  function fmtPct(p) { return p === null || isNaN(p) ? 'n.a.' : nf1.format(p * 100) + ' %'; }
+  function fmtSignedPct(p) { return p === null ? 'n.a.' : (p > 0 ? '+' : '') + nf1.format(p * 100) + ' %'; }
+  function unitFor(v) {
+    var a = Math.abs(v);
+    if (a >= 1e12) return { div: 1e12, label: 'billones' };
+    if (a >= 1e9) return { div: 1e9, label: 'mil millones' };
+    return { div: 1e6, label: 'millones' };
+  }
+  function fmtMoney(v) { var u = unitFor(v); return '$' + nf2.format(v / u.div) + ' ' + u.label; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function titleCase(s) {
+    var small = { DE: 1, DEL: 1, LA: 1, LAS: 1, LOS: 1, Y: 1, E: 1, EL: 1, PARA: 1, EN: 1 };
+    return s.toLowerCase().split(' ').map(function (w, i) {
+      var up = w.toUpperCase();
+      if (i > 0 && small[up]) return w;
+      if (/^[ivx]+$/.test(w) || up === 'IDPAC' || up === 'ATENEA') return up;
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    }).join(' ');
+  }
+  function shortName(s, n) { var t = titleCase(s); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+  function sum(rows) {
+    return rows.reduce(function (a, r) {
+      a.ini += r.ini; a.disp += r.disp; a.comp += r.comp; a.giros += r.giros; return a;
+    }, { ini: 0, disp: 0, comp: 0, giros: 0 });
+  }
+  function groupBy(rows, keyFn) {
+    var m = {};
+    rows.forEach(function (r) {
+      var k = keyFn(r);
+      if (!m[k]) m[k] = { key: k, rows: [] };
+      m[k].rows.push(r);
+    });
+    return Object.keys(m).map(function (k) {
+      var g = m[k], s = sum(g.rows);
+      s.key = k; s.rows = g.rows; s.sector = g.rows[0].sector; s.cod = g.rows[0].cod;
+      s.tipoCG = g.rows[0].tipoCG; s.nombre = g.rows[0].nombre;
+      return s;
+    });
+  }
+  function theme() {
+    var cs = getComputedStyle(document.querySelector('.viz-root'));
+    var v = function (n) { return cs.getPropertyValue(n).trim(); };
+    return {
+      surface: v('--surface-1'), text: v('--text-primary'), text2: v('--text-secondary'),
+      grid: v('--grid'), axis: v('--axis'), s1: v('--series-1'), s2: v('--series-2'),
+      funnel: [v('--funnel-1'), v('--funnel-2'), v('--funnel-3'), v('--funnel-4')]
+    };
+  }
+  function baseOptions(t) {
+    return {
+      backgroundColor: t.surface, fontName: 'system-ui', fontSize: 12,
+      titleTextStyle: { color: t.text }, legend: { textStyle: { color: t.text2 } },
+      tooltip: { isHtml: true },
+      hAxis: { textStyle: { color: t.text2 }, titleTextStyle: { color: t.text2, italic: false }, gridlines: { color: t.grid }, minorGridlines: { count: 0 }, baselineColor: t.axis },
+      vAxis: { textStyle: { color: t.text2 }, titleTextStyle: { color: t.text2, italic: false }, gridlines: { color: t.grid }, minorGridlines: { count: 0 }, baselineColor: t.axis }
+    };
+  }
+  function tip(title, lines) {
+    return '<div style="padding:8px 10px;font:12px system-ui;line-height:1.5;color:#191919;max-width:300px">' +
+      '<b>' + esc(title) + '</b><br>' + lines.map(esc).join('<br>') + '</div>';
+  }
+
+  // ---------- Filtros ----------
+  function matches(r, except) {
+    return FILTERS.every(function (f) { return f.key === except || !state[f.key] || r[f.key] === state[f.key]; });
+  }
+  function filtered() { return ROWS.filter(function (r) { return matches(r, null); }); }
+  function renderFilters() {
+    FILTERS.forEach(function (f) {
+      var sel = document.getElementById(f.id);
+      var opts = {};
+      ROWS.forEach(function (r) { if (matches(r, f.key)) opts[r[f.key]] = 1; });
+      if (state[f.key] && !opts[state[f.key]]) state[f.key] = '';
+      var keys = Object.keys(opts).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+      sel.innerHTML = '<option value="">' + esc(f.all) + '</option>' + keys.map(function (k) {
+        var label = f.key === 'nombre' || f.key === 'sector' ? titleCase(k) : k;
+        return '<option value="' + esc(k) + '"' + (state[f.key] === k ? ' selected' : '') + '>' + esc(label) + '</option>';
+      }).join('');
+    });
+    var act = FILTERS.filter(function (f) { return state[f.key]; }).map(function (f) {
+      return f.key === 'nombre' || f.key === 'sector' ? titleCase(state[f.key]) : state[f.key];
+    });
+    var n = filtered();
+    document.getElementById('active-filters').textContent =
+      (act.length ? 'Filtros: ' + act.join(' · ') + ' — ' : 'Sin filtros — ') +
+      n.length + ' registros de ' + ROWS.length + ', ' + Object.keys(groupBy(n, function (r) { return r.cod; })).length + ' entidades';
+  }
+  function setFilter(key, value) {
+    state[key] = state[key] === value ? '' : value;
+    drawAll();
+  }
+
+  // ---------- KPIs ----------
+  function renderKpis(rows) {
+    var s = sum(rows), varDisp = pct(s.disp - s.ini, s.ini);
+    function card(label, v, sub, subClass) {
+      var u = unitFor(v);
+      return '<div class="kpi"><div class="label">' + label + '</div>' +
+        '<div class="value">$' + nf2.format(v / u.div) + ' <span class="unit">' + u.label + '</span></div>' +
+        '<div class="sub ' + (subClass || '') + '">' + sub + '</div></div>';
+    }
+    var cls = varDisp === null || Math.abs(varDisp) < 0.0005 ? '' : (varDisp > 0 ? 'delta-up' : 'delta-down');
+    document.getElementById('kpis').innerHTML =
+      card('Presupuesto inicial', s.ini, 'Apropiación aprobada') +
+      card('Presupuesto disponible', s.disp, (varDisp === null ? 'n.a.' : (varDisp > 0 ? '▲ ' : varDisp < 0 ? '▼ ' : '') + fmtSignedPct(varDisp)) + ' frente al inicial', cls) +
+      card('Compromisos', s.comp, fmtPct(pct(s.comp, s.disp)) + ' del disponible') +
+      card('Giros', s.giros, fmtPct(pct(s.giros, s.disp)) + ' del disponible') +
+      card('Sin comprometer', s.disp - s.comp, fmtPct(pct(s.disp - s.comp, s.disp)) + ' del disponible') +
+      card('Compromisos por girar', s.comp - s.giros, fmtPct(pct(s.comp - s.giros, s.comp)) + ' de los compromisos');
+  }
+
+  // ---------- Embudo ----------
+  function drawFunnel(rows, t) {
+    var s = sum(rows), u = unitFor(s.ini || s.disp);
+    var stages = [['Inicial', s.ini], ['Disponible', s.disp], ['Comprometido', s.comp], ['Girado', s.giros]];
+    var dt = new google.visualization.DataTable();
+    dt.addColumn('string', 'Etapa');
+    dt.addColumn('number', 'Valor (' + u.label + ' de pesos)');
+    dt.addColumn({ type: 'string', role: 'style' });
+    dt.addColumn({ type: 'string', role: 'annotation' });
+    dt.addColumn({ type: 'string', role: 'tooltip', p: { html: true } });
+    stages.forEach(function (st, i) {
+      var p = pct(st[1], s.ini);
+      dt.addRow([st[0], st[1] / u.div, 'color:' + t.funnel[i],
+        nf2.format(st[1] / u.div) + ' · ' + fmtPct(p),
+        tip(st[0], [fmtMoney(st[1]), fmtPct(p) + ' del presupuesto inicial',
+          i > 0 ? fmtPct(pct(st[1], stages[i - 1][1])) + ' de la etapa anterior' : 'Punto de partida'])]);
+    });
+    var o = baseOptions(t);
+    o.legend = { position: 'none' };
+    o.bar = { groupWidth: '62%' };
+    o.chartArea = { left: 100, right: 24, top: 8, bottom: 40 };
+    o.hAxis.viewWindow = { min: 0, max: Math.max(s.ini, s.disp) / u.div * 1.45 }; o.hAxis.format = '#,##0.##';
+    o.hAxis.title = u.label.charAt(0).toUpperCase() + u.label.slice(1) + ' de pesos corrientes';
+    o.annotations = { alwaysOutside: true, textStyle: { color: t.text, fontSize: 11, bold: false, auraColor: 'none' } };
+    new google.visualization.BarChart(document.getElementById('chart-funnel')).draw(dt, o);
+  }
+
+  // ---------- Dispersión ----------
+  function drawScatter(rows, t) {
+    var ents = groupBy(rows, function (r) { return r.cod; }).filter(function (g) { return g.disp > 0; });
+    var el = document.getElementById('chart-scatter');
+    if (!ents.length) { el.innerHTML = '<p class="card-sub">Sin entidades con presupuesto disponible.</p>'; return; }
+    var maxD = Math.max.apply(null, ents.map(function (g) { return g.disp; }));
+    var dt = new google.visualization.DataTable();
+    dt.addColumn('number', '% comprometido');
+    dt.addColumn('number', '% girado');
+    dt.addColumn({ type: 'string', role: 'style' });
+    dt.addColumn({ type: 'string', role: 'tooltip', p: { html: true } });
+    ents.forEach(function (g) {
+      var size = Math.round(5 + 19 * Math.sqrt(g.disp / maxD));
+      dt.addRow([pct(g.comp, g.disp), pct(g.giros, g.disp),
+        'point {size: ' + size + '; fill-color: ' + t.s1 + '; fill-opacity: 0.55; stroke-color: ' + t.surface + '; stroke-width: 2}',
+        tip(titleCase(g.nombre), [titleCase(g.sector), 'Disponible: ' + fmtMoney(g.disp),
+          'Comprometido: ' + fmtPct(pct(g.comp, g.disp)), 'Girado: ' + fmtPct(pct(g.giros, g.disp)),
+          'Por girar: ' + fmtMoney(g.comp - g.giros), 'Clic: filtrar por esta entidad'])]);
+    });
+    var o = baseOptions(t);
+    o.legend = { position: 'none' };
+    o.chartArea = { left: 56, right: 16, top: 12, bottom: 44 };
+    o.hAxis.format = '#%'; o.vAxis.format = '#%';
+    o.hAxis.title = '% comprometido del disponible'; o.vAxis.title = '% girado del disponible';
+    o.pointSize = 8;
+    var chart = new google.visualization.ScatterChart(el);
+    google.visualization.events.addListener(chart, 'select', function () {
+      var sel = chart.getSelection()[0];
+      if (sel && sel.row != null) setFilter('nombre', ents[sel.row].nombre);
+    });
+    chart.draw(dt, o);
+  }
+
+  // ---------- Ranking ----------
+  function drawRank(rows, t) {
+    var level = state.rankLevel;
+    var groups = groupBy(rows, function (r) { return level === 'Sector' ? r.sector : r.cod; })
+      .filter(function (g) { return g.disp > 0; });
+    var sort = document.getElementById('rank-sort').value;
+    groups.sort(function (a, b) {
+      if (sort === 'giros') return pct(a.giros, a.disp) - pct(b.giros, b.disp);
+      if (sort === 'comp') return pct(a.comp, a.disp) - pct(b.comp, b.disp);
+      return b.disp - a.disp;
+    });
+    document.getElementById('rank-level-label').textContent = level === 'Sector' ? 'sector' : 'entidad';
+    var el = document.getElementById('chart-rank');
+    el.style.height = Math.max(160, groups.length * 34 + 70) + 'px';
+    var dt = new google.visualization.DataTable();
+    dt.addColumn('string', level);
+    dt.addColumn('number', '% comprometido');
+    dt.addColumn({ type: 'string', role: 'tooltip', p: { html: true } });
+    dt.addColumn('number', '% girado');
+    dt.addColumn({ type: 'string', role: 'tooltip', p: { html: true } });
+    groups.forEach(function (g) {
+      var name = level === 'Sector' ? titleCase(g.key) : titleCase(g.nombre);
+      var common = ['Disponible: ' + fmtMoney(g.disp), 'Compromisos: ' + fmtMoney(g.comp) + ' (' + fmtPct(pct(g.comp, g.disp)) + ')',
+        'Giros: ' + fmtMoney(g.giros) + ' (' + fmtPct(pct(g.giros, g.disp)) + ')', 'Por girar: ' + fmtMoney(g.comp - g.giros)];
+      if (level === 'Entidad') common.unshift(titleCase(g.sector));
+      dt.addRow([shortName(level === 'Sector' ? g.key : g.nombre, 42),
+        pct(g.comp, g.disp), tip(name, common), pct(g.giros, g.disp), tip(name, common)]);
+    });
+    var o = baseOptions(t);
+    o.colors = [t.s1, t.s2];
+    o.legend = { position: 'top', alignment: 'start', textStyle: { color: t.text2 } };
+    o.bar = { groupWidth: '72%' };
+    o.chartArea = { left: 270, right: 24, top: 36, bottom: 32 };
+    o.hAxis.format = '#%'; o.hAxis.viewWindow = { min: 0, max: 1 };
+    o.vAxis.textStyle = { color: t.text, fontSize: 12 };
+    var chart = new google.visualization.BarChart(el);
+    google.visualization.events.addListener(chart, 'select', function () {
+      var sel = chart.getSelection()[0];
+      if (!sel || sel.row == null) return;
+      var g = groups[sel.row];
+      if (level === 'Sector') setFilter('sector', g.key); else setFilter('nombre', g.nombre);
+    });
+    chart.draw(dt, o);
+  }
+
+  // ---------- Tabla ----------
+  var lastTableRows = [];
+  function tableRows(rows) {
+    if (state.tableLevel === 'entidad') {
+      return groupBy(rows, function (r) { return r.cod; }).map(function (g) {
+        return { cod: g.cod, nombre: g.nombre, sector: g.sector, tipoCG: g.tipoCG, tipoGasto: 'Todos',
+                 ini: g.ini, disp: g.disp, comp: g.comp, giros: g.giros };
+      });
+    }
+    return rows;
+  }
+  function drawTable(rows) {
+    var trs = tableRows(rows);
+    lastTableRows = trs;
+    var detalle = state.tableLevel === 'detalle';
+    var dt = new google.visualization.DataTable();
+    dt.addColumn('string', 'Código');
+    dt.addColumn('string', 'Entidad');
+    dt.addColumn('string', 'Sector');
+    if (detalle) dt.addColumn('string', 'Tipo de gasto');
+    ['Inicial', 'Disponible', 'Var. disp.', 'Compromisos', '% comp.', 'Giros', '% giros', 'Sin comprometer', 'Por girar']
+      .forEach(function (c) { dt.addColumn('number', c); });
+    function mill(v) { return { v: v, f: nf0.format(v / 1e6) }; }
+    function pc(p) { return { v: p, f: fmtPct(p) }; }
+    trs.forEach(function (r) {
+      var row = [r.cod, titleCase(r.nombre), titleCase(r.sector)];
+      if (detalle) row.push(r.tipoGasto);
+      row.push(mill(r.ini), mill(r.disp), { v: pct(r.disp - r.ini, r.ini), f: fmtSignedPct(pct(r.disp - r.ini, r.ini)) },
+        mill(r.comp), pc(pct(r.comp, r.disp)), mill(r.giros), pc(pct(r.giros, r.disp)),
+        mill(r.disp - r.comp), mill(r.comp - r.giros));
+      dt.addRow(row);
+    });
+    var t = new google.visualization.Table(document.getElementById('table'));
+    t.draw(dt, { width: '100%', page: 'enable', pageSize: 25, sortColumn: detalle ? 5 : 4, sortAscending: false });
+  }
+  function downloadCsv() {
+    var head = ['Codigo', 'Entidad', 'Sector', 'Tipo de centro gestor', 'Tipo de gasto', 'Presupuesto inicial',
+      'Presupuesto disponible', 'Compromisos', 'Giros', '% compromisos', '% giros'];
+    var lines = [head.join(';')].concat(lastTableRows.map(function (r) {
+      var pcs = function (p) { return p === null ? 'n.a.' : String(p.toFixed(6)).replace('.', ','); };
+      return [r.cod, r.nombre, r.sector, r.tipoCG, r.tipoGasto, r.ini, r.disp, r.comp, r.giros,
+        pcs(pct(r.comp, r.disp)), pcs(pct(r.giros, r.disp))]
+        .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(';');
+    }));
+    var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'ejecucion_bogota_2025_filtrada.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  // ---------- Orquestación ----------
+  function drawAll() {
+    renderFilters();
+    var rows = filtered(), t = theme();
+    renderKpis(rows);
+    drawFunnel(rows, t);
+    drawScatter(rows, t);
+    drawRank(rows, t);
+    drawTable(rows);
+  }
+  function init() {
+    FILTERS.forEach(function (f) {
+      document.getElementById(f.id).addEventListener('change', function (e) { state[f.key] = e.target.value; drawAll(); });
+    });
+    document.getElementById('f-reset').addEventListener('click', function () {
+      FILTERS.forEach(function (f) { state[f.key] = ''; }); drawAll();
+    });
+    document.querySelectorAll('[data-level]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.rankLevel = b.getAttribute('data-level');
+        document.querySelectorAll('[data-level]').forEach(function (x) { x.classList.toggle('active', x === b); });
+        drawRank(filtered(), theme());
+      });
+    });
+    document.querySelectorAll('[data-table]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.tableLevel = b.getAttribute('data-table');
+        document.querySelectorAll('[data-table]').forEach(function (x) { x.classList.toggle('active', x === b); });
+        drawTable(filtered());
+      });
+    });
+    document.getElementById('rank-sort').addEventListener('change', function () { drawRank(filtered(), theme()); });
+    document.getElementById('download').addEventListener('click', downloadCsv);
+    var m = D.meta;
+    document.getElementById('meta').textContent = 'Fuente: ' + m.fuente + ' · ' + m.precios + ' · ' + m.filas +
+      ' registros · huella SHA-256 del Excel: ' + m.sha256_excel + '…';
+    var timer;
+    window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(drawAll, 200); });
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      if (mq.addEventListener) mq.addEventListener('change', drawAll);
+    }
+    drawAll();
+  }
+
+  google.charts.load('current', { packages: ['corechart', 'table'], language: 'es' });
+  google.charts.setOnLoadCallback(init);
+})();
+</script>

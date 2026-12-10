@@ -1,0 +1,120 @@
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface-1: #ffffff;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11, 11, 11, 0.10);
+    --series-1: #257de0;  /* azul: % comprometido / valores */
+    --series-2: #f47230;  /* naranja: % girado */
+    --funnel-1: #0f4a96;
+    --funnel-2: #1b64be;
+    --funnel-3: #338ced;
+    --funnel-4: #84b9f3;
+    --good: #006c10;
+    --bad: #b42b2c;
+    --wash: rgba(37, 125, 224, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    .viz-root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface-1: #191919;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255, 255, 255, 0.10);
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --funnel-1: #84b9f3;
+      --funnel-2: #519ced;
+      --funnel-3: #2370cd;
+      --funnel-4: #1757ac;
+      --good: #53c556;
+      --bad: #eb6263;
+      --wash: rgba(51, 140, 237, 0.14);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--page); }
+  .viz-root {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text-primary);
+    background: var(--page);
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 20px 40px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+  h2 { font-size: 16px; margin: 0 0 2px; font-weight: 600; }
+  .subtitle, .card-sub, .filter-summary, .meta { color: var(--text-secondary); margin: 0; }
+  .card-sub { font-size: 12.5px; margin-bottom: 8px; }
+  .page-header { margin-bottom: 16px; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .filters label, .sort { display: flex; flex-direction: column; font-size: 12px; color: var(--text-secondary); gap: 4px; }
+  select {
+    font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; min-width: 190px; max-width: 320px;
+  }
+  .btn-ghost, .segmented button {
+    font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer;
+  }
+  .btn-ghost:hover, .segmented button:hover { background: var(--wash); }
+  .segmented { display: inline-flex; }
+  .segmented button { border-radius: 0; margin-left: -1px; }
+  .segmented button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .segmented button:last-child { border-radius: 0 6px 6px 0; }
+  .segmented button.active { background: var(--series-1); border-color: var(--series-1); color: #fff; }
+  .filter-summary { font-size: 12px; margin: 8px 0 16px; min-height: 18px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .kpi .label { font-size: 12px; color: var(--text-secondary); }
+  .kpi .value { font-size: 24px; font-weight: 650; margin: 2px 0; }
+  .kpi .unit { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+  .kpi .sub { font-size: 12px; color: var(--text-secondary); }
+  .kpi .delta-up { color: var(--good); }
+  .kpi .delta-down { color: var(--bad); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .grid-2 .card { margin-bottom: 0; }
+  .card-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; margin-bottom: 8px; }
+  .card-head > div:first-child { flex: 1 1 360px; }
+  .chart { width: 100%; }
+
+  .table-wrap { overflow-x: auto; }
+  .table-wrap .google-visualization-table-table { font-family: inherit; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .table-wrap .google-visualization-table-table td,
+  .table-wrap .google-visualization-table-table th { border-color: var(--grid) !important; padding: 4px 8px; }
+  .table-wrap .google-visualization-table-tr-head,
+  .table-wrap .google-visualization-table-tr-head th { background: var(--surface-1) !important; color: var(--text-primary); font-weight: 600; }
+  .table-wrap .google-visualization-table-tr-even,
+  .table-wrap .google-visualization-table-tr-odd { background: var(--surface-1); color: var(--text-primary); }
+  .table-wrap .google-visualization-table-tr-over td { background: var(--wash) !important; }
+  .table-wrap .google-visualization-table-tr-sel td { background: var(--wash) !important; }
+
+  .table-wrap .google-visualization-table-div-page,
+  .table-wrap .google-visualization-table-page-numbers { background: var(--surface-1) !important; color: var(--text-primary); }
+  .table-wrap .google-visualization-table-div-page { border-top: 1px solid var(--grid); padding: 6px 0; }
+  .table-wrap .google-visualization-table-page-number { border-color: var(--border) !important; background: var(--surface-1) !important; color: var(--text-primary) !important; }
+  .table-wrap .google-visualization-table-page-number.current { background: var(--series-1) !important; color: #fff !important; }
+
+  .notes { margin-top: 8px; color: var(--text-secondary); font-size: 13px; }
+  .notes details { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; }
+  .notes summary { cursor: pointer; color: var(--text-primary); font-weight: 600; }
+  .notes dt { font-weight: 600; color: var(--text-primary); margin-top: 6px; }
+  .notes dd { margin: 0 0 0 0; }
+  .notes code { font-size: 12px; }
+  .meta { font-size: 12px; margin-top: 8px; }
+</style>

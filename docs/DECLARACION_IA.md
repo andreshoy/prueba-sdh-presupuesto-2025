@@ -15,6 +15,8 @@ La convocatoria pide declarar las herramientas de IA empleadas, su finalidad y l
 ## Validaciones realizadas
 <!-- Se completa al cerrar cada fase. -->
 - Fase 0: lectura de la estructura del Excel (104 filas × 13 columnas, 45 entidades, 17 sectores, 4 tipos de gasto, totales).
+- Fase 1: chequeos automáticos de calidad (`scripts/validate_data.py`): nulos, negativos, duplicados, compromisos ≤ disponible, giros ≤ compromisos y % reportados frente a recalculados (coinciden exactamente en las 94 filas con disponible > 0).
+- Fase 2: los KPIs del tablero desplegado coinciden con los totales calculados en Python (38,43 / 37,38 / 36,26 / 32,77 billones); acceso anónimo al enlace verificado (HTTP 200 y captura en navegador incógnito); revisión visual en modo claro y oscuro.
 
 ## Trazabilidad
 Matriz humano/IA en [`CONTRIBUCIONES.md`](CONTRIBUCIONES.md), un log por fase en [`sesiones/`](sesiones/)

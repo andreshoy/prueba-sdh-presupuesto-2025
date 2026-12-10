@@ -3,8 +3,8 @@
 | Fase | Entregable | Andrés (HUMANO) | Claude (IA) |
 |------|------------|-----------------|-------------|
 | 0 | Setup y trazabilidad | Pidió entorno virtual, repo en GitHub y un log transparente con la estructura de la prueba de Wizeline; eligió Google Apps Script + clasp para el tablero, porque la oferta pide BigQuery y Looker Studio y GAS se integra con esas herramientas; pidió que el correo lo explique | Leyó la estructura del Excel; propuso el plan; implementó el entorno uv, el hook de auditoría, la documentación y el repo privado |
-| 1 | Comprensión y calidad de datos | | |
-| 2 | Tablero en Apps Script | | |
+| 1 | Comprensión y calidad de datos | Aclaró que el Excel era el único insumo; pidió no revisar su correo; eligió conservar las filas en $0 con % = n.a. | Revisó el interior del .xlsx y los adjuntos del correo (antes de que Andrés pidiera no hacerlo); implementó `data.py` y `validate_data.py`; encontró 10 filas en $0, un % guardado como texto y la errata «Centrral»; verificó que los % cuadran en las 94 filas restantes |
+| 2 | Tablero en Apps Script | Eligió las cuatro vistas (KPIs + embudo, ranking, dispersión, tabla con modificaciones), los datos en JSON embebido con la explicación de BigQuery en tiempo real y el estilo neutro analítico | Propuso opciones; implementó el proyecto clasp (`Code.gs`, `index.html`, `Styles.html`, `App.html`), `build_data.py` y `preview.py`; validó la paleta con la guía de visualización; desplegó y verificó el enlace público |
 | 3 | Hallazgos presupuestales | | |
 | 4 | Despliegue (enlace operativo) | | |
 | 5 | Entrega (ZIP, PDF, instrucciones, correo) | | |

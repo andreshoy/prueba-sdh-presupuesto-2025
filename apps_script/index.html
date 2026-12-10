@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include('Styles'); ?>
+</head>
+<body>
+<div class="viz-root">
+  <header class="page-header">
+    <div>
+      <h1>Ejecución del Presupuesto Anual de Bogotá · cierre 2025</h1>
+      <p class="subtitle">Gastos de las entidades del Presupuesto Anual · pesos corrientes · fuente: Consolidado Histórico de Ejecuciones, SDH</p>
+    </div>
+  </header>
+
+  <section class="filters" aria-label="Filtros">
+    <label>Sector<select id="f-sector"></select></label>
+    <label>Tipo de centro gestor<select id="f-tipo-cg"></select></label>
+    <label>Tipo de gasto<select id="f-tipo-gasto"></select></label>
+    <label>Entidad<select id="f-entidad"></select></label>
+    <button id="f-reset" type="button" class="btn-ghost">Limpiar filtros</button>
+  </section>
+  <p id="active-filters" class="filter-summary" aria-live="polite"></p>
+
+  <section class="kpis" id="kpis" aria-label="Indicadores principales"></section>
+
+  <section class="grid-2">
+    <article class="card">
+      <h2>Del presupuesto inicial al pago</h2>
+      <p class="card-sub">Presupuesto inicial → disponible → comprometido → girado. Las etiquetas muestran el valor y el % del presupuesto inicial.</p>
+      <div id="chart-funnel" class="chart" style="height:260px"></div>
+    </article>
+    <article class="card">
+      <h2>Ejecución por entidad</h2>
+      <p class="card-sub">Cada burbuja es una entidad: el eje X muestra el % comprometido del disponible, el eje Y el % girado y el tamaño el presupuesto disponible. Las entidades abajo a la derecha comprometieron, pero giraron poco.</p>
+      <div id="chart-scatter" class="chart" style="height:260px"></div>
+    </article>
+  </section>
+
+  <article class="card">
+    <div class="card-head">
+      <div>
+        <h2>Ejecución por <span id="rank-level-label">sector</span></h2>
+        <p class="card-sub">% comprometido y % girado sobre el presupuesto disponible. Haga clic en una barra de sector para filtrar por ese sector.</p>
+      </div>
+      <div class="segmented" role="group" aria-label="Nivel">
+        <button type="button" data-level="Sector" class="active">Sector</button>
+        <button type="button" data-level="Entidad">Entidad</button>
+      </div>
+      <label class="sort">Ordenar
+        <select id="rank-sort">
+          <option value="disp">Mayor presupuesto disponible</option>
+          <option value="giros">Menor % girado</option>
+          <option value="comp">Menor % comprometido</option>
+        </select>
+      </label>
+    </div>
+    <div id="chart-rank" class="chart"></div>
+  </article>
+
+  <article class="card">
+    <div class="card-head">
+      <div>
+        <h2>Detalle y modificaciones presupuestales</h2>
+        <p class="card-sub">Cifras en millones de pesos. Var. disp. = presupuesto disponible frente al inicial (adiciones y reducciones). Sin comprometer = disponible − compromisos. Por girar = compromisos − giros. Haga clic en un encabezado para ordenar.</p>
+      </div>
+      <div class="segmented" role="group" aria-label="Nivel de la tabla">
+        <button type="button" data-table="detalle" class="active">Entidad × tipo de gasto</button>
+        <button type="button" data-table="entidad">Entidad</button>
+      </div>
+      <button id="download" type="button" class="btn-ghost">Descargar CSV</button>
+    </div>
+    <div id="table" class="table-wrap"></div>
+  </article>
+
+  <footer class="notes">
+    <details>
+      <summary>Definiciones</summary>
+      <dl>
+        <dt>Presupuesto inicial</dt><dd>Apropiación aprobada al inicio de la vigencia.</dd>
+        <dt>Presupuesto disponible</dt><dd>Apropiación vigente al cierre: el inicial más las adiciones, menos las reducciones, y más o menos los traslados.</dd>
+        <dt>Compromisos</dt><dd>Actos y contratos que afectan la apropiación. % compromisos = compromisos / presupuesto disponible.</dd>
+        <dt>Giros</dt><dd>Pagos efectivamente realizados. % giros = giros / presupuesto disponible.</dd>
+        <dt>n.a.</dt><dd>No aplica: la entidad no tuvo presupuesto disponible en ese tipo de gasto (división por cero).</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>Calidad de datos y tratamiento</summary>
+      <ul>
+        <li>104 registros (entidad × tipo de gasto), 45 entidades y 17 sectores. En 94 registros los % del archivo coinciden exactamente con los recalculados desde los valores.</li>
+        <li>10 registros tienen todos sus valores en $0 (incluido el Fondo de Seguridad y Vigilancia completo). Se conservan y sus % se muestran como n.a. en lugar de 0%.</li>
+        <li>Se corrigió la errata «Administración Centrral» → «Administración Central». El archivo original no se modifica.</li>
+        <li>Los % de cada agregación se recalculan sumando los valores, nunca promediando porcentajes.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Evolución: datos en tiempo real con BigQuery</summary>
+      <p>Hoy los datos van embebidos en el proyecto: el paso <code>scripts/build_data.py</code> valida el Excel y genera el JSON. Con acceso a BigQuery, el servidor de Apps Script podría consultar con SQL una tabla de ejecución actualizada (servicio avanzado BigQuery) y entregar los agregados al tablero, de modo que las cifras se actualicen en tiempo real sin volver a desplegar.</p>
+    </details>
+    <p class="meta" id="meta"></p>
+  </footer>
+</div>
+
+<script src="https://www.gstatic.com/charts/loader.js"></script>
+<?!= include('Data'); ?>
+<?!= include('App'); ?>
+</body>
+</html>

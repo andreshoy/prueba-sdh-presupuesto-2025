@@ -3,12 +3,14 @@
 Prueba técnica de la **Subdirección de Gestión de la Información Presupuestal** (Secretaría Distrital de Hacienda).
 Autor: Andrés Hoyos.
 
-> 🚧 En construcción. El enlace al tablero, las instrucciones completas y la nota técnica se agregan en las fases 2–5.
+**Tablero:** https://script.google.com/macros/s/AKfycbxEZdd3P6n9DjJY61Ibc3fTzP5QS842IppTVN4uzcpswJKpInJc_VIUD7gQgt2bHmb7/exec
+
+> La nota técnica y el ZIP se agregan en la Fase 5.
 
 ## Entregables
 | Entregable | Ubicación |
 |---|---|
-| Enlace operativo al tablero (Google Apps Script) | _pendiente (Fase 4)_ |
+| Enlace operativo al tablero (Google Apps Script) | [abrir tablero](https://script.google.com/macros/s/AKfycbxEZdd3P6n9DjJY61Ibc3fTzP5QS842IppTVN4uzcpswJKpInJc_VIUD7gQgt2bHmb7/exec) |
 | Código fuente reproducible | este repositorio (`apps_script/`, `src/`, `scripts/`) |
 | Instrucciones de ejecución | sección "Cómo ejecutar" |
 | Nota técnica (PDF, 1 página, 3 hallazgos) | `reports/` _(Fase 5)_ |
@@ -20,11 +22,36 @@ el cierre de 2025, en pesos corrientes, con 104 registros (entidad × tipo de ga
 Variables: presupuesto inicial, presupuesto disponible, compromisos y giros.
 
 ## Cómo ejecutar
-Requisitos: [uv](https://docs.astral.sh/uv/), Node.js y [clasp](https://github.com/google/clasp).
+Requisitos: [uv](https://docs.astral.sh/uv/), Node.js y [clasp](https://github.com/google/clasp) (`npm i -g @google/clasp`).
+
 ```bash
-uv sync --frozen        # entorno Python con las versiones exactas de uv.lock
+uv sync --frozen                              # entorno Python con las versiones exactas de uv.lock
+uv run python scripts/validate_data.py        # chequeos de calidad y totales; escribe data/processed/ejecucion_2025.csv
+uv run python scripts/build_data.py           # genera apps_script/Data.html (datos embebidos del tablero)
+uv run python scripts/preview.py              # opcional: vista previa local en dist/preview.html
 ```
-_(Las instrucciones del tablero se completan en la Fase 2.)_
+
+Para publicar el tablero en una cuenta de Google propia:
+```bash
+clasp login                                   # una sola vez
+rm .clasp.json                                # el scriptId versionado pertenece a la cuenta del autor
+clasp create-script --type webapp --title "Tablero Ejecución Bogotá 2025" --rootDir apps_script
+git checkout apps_script/appsscript.json      # clasp sobrescribe el manifiesto; restaurar el del repo
+clasp push --force
+clasp create-deployment --description "v1"    # devuelve el deploymentId
+```
+El enlace queda en `https://script.google.com/macros/s/<deploymentId>/exec` (acceso anónimo, según `appsscript.json`).
+Si clasp deja el manifiesto en `apps_script/apps_script/`, borra esa carpeta antes del `push`.
+
+## Cómo funciona
+`Excel (data/raw)` → `validate_data.py` / `build_data.py` (limpieza, validación, JSON) → `apps_script/Data.html`
+→ web app de Apps Script (`Code.gs` sirve `index.html`; `App.html` filtra, agrega y dibuja con Google Charts en el navegador).
+
+## Evolución: datos en tiempo real con BigQuery
+Hoy los datos van embebidos y se regeneran con `build_data.py`. Con acceso a BigQuery, `Code.gs` podría consultar
+con SQL una tabla de ejecución actualizada (servicio avanzado BigQuery de Apps Script) y enviar los agregados al
+navegador con `google.script.run`, de modo que las cifras se actualicen en tiempo real sin volver a desplegar.
+La misma tabla podría alimentar un informe de Looker Studio.
 
 ## Estructura
 ```
