@@ -3,7 +3,7 @@
 Prueba técnica de la **Subdirección de Gestión de la Información Presupuestal** (Secretaría Distrital de Hacienda).
 Autor: Andrés Hoyos.
 
-**Tablero:** https://script.google.com/macros/s/AKfycbxEZdd3P6n9DjJY61Ibc3fTzP5QS842IppTVN4uzcpswJKpInJc_VIUD7gQgt2bHmb7/exec
+**Tablero:** https://script.google.com/macros/s/AKfycbwXTLrOvgPA4ytUPjhP6INfw9kdJNWRVraP46QOdjr_Fx2LtaUoIpwSkTiH8kozG6BhJQ/exec
 
 **Repositorio:** https://github.com/andreshoy/prueba-sdh-presupuesto-2025
 
@@ -12,8 +12,8 @@ Autor: Andrés Hoyos.
 ## Entregables
 | Entregable | Ubicación |
 |---|---|
-| Enlace operativo al tablero (Google Apps Script) | [abrir tablero](https://script.google.com/macros/s/AKfycbxEZdd3P6n9DjJY61Ibc3fTzP5QS842IppTVN4uzcpswJKpInJc_VIUD7gQgt2bHmb7/exec) |
-| Código fuente reproducible | este repositorio; ZIP: `git archive --format=zip --prefix=prueba-sdh-presupuesto-2025/ -o dist/prueba-sdh-presupuesto-2025.zip v1.0` |
+| Enlace operativo al tablero (Google Apps Script) | [abrir tablero](https://script.google.com/macros/s/AKfycbwXTLrOvgPA4ytUPjhP6INfw9kdJNWRVraP46QOdjr_Fx2LtaUoIpwSkTiH8kozG6BhJQ/exec) |
+| Código fuente reproducible | este repositorio; ZIP: `git archive --format=zip --prefix=prueba-sdh-presupuesto-2025/ -o dist/prueba-sdh-presupuesto-2025.zip v1.1` |
 | Instrucciones de ejecución | sección "Cómo ejecutar" |
 | Nota técnica (PDF, 1 página, 3 hallazgos) | [`reports/nota_tecnica.pdf`](reports/nota_tecnica.pdf) (fuente: `nota_tecnica.html`) |
 | Declaración de uso de IA | [`docs/DECLARACION_IA.md`](docs/DECLARACION_IA.md) |
@@ -37,7 +37,7 @@ Para regenerar el PDF de la nota: abrir `reports/nota_tecnica.html` en Chrome e 
 
 Para publicar el tablero en una cuenta de Google propia:
 ```bash
-clasp login                                   # una sola vez
+clasp login                                   # una sola vez (verificar la cuenta con: clasp show-authorized-user)
 rm .clasp.json                                # el scriptId versionado pertenece a la cuenta del autor
 clasp create-script --type webapp --title "Tablero Ejecución Bogotá 2025" --rootDir apps_script
 git checkout apps_script/appsscript.json      # clasp sobrescribe el manifiesto; restaurar el del repo
@@ -75,4 +75,4 @@ La prueba se hizo con apoyo de un asistente de IA (Claude Code), y todo el proce
 - **Registros.** [`docs/CONTRIBUCIONES.md`](docs/CONTRIBUCIONES.md) (matriz humano vs IA),
   [`docs/sesiones/`](docs/sesiones/) (un log por fase) y
   [`docs/audit/audit_log.jsonl`](docs/audit/audit_log.jsonl) (registro automático de prompts y acciones).
-  Los commits llevan el prefijo `[HUMANO]` o `[IA]`, y cada fase tiene su tag (`fase-0` … `fase-4` y `v1.0` para la entrega).
+  Los commits llevan el prefijo `[HUMANO]` o `[IA]`, y cada fase tiene su tag (`fase-0` … `fase-4`; `v1.0` y `v1.1` para la entrega, donde `v1.1` es la versión con el tablero en la cuenta personal).

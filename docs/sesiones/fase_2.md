@@ -53,7 +53,7 @@ Construir y desplegar el tablero con las vistas, la fuente de datos y el estilo 
 - Andrés prueba la interacción en el enlace (filtros, clic en barras y burbujas, descarga CSV).
 
 ## Enlace operativo
-https://script.google.com/macros/s/AKfycbxEZdd3P6n9DjJY61Ibc3fTzP5QS842IppTVN4uzcpswJKpInJc_VIUD7gQgt2bHmb7/exec
+https://script.google.com/macros/s/AKfycbwXTLrOvgPA4ytUPjhP6INfw9kdJNWRVraP46QOdjr_Fx2LtaUoIpwSkTiH8kozG6BhJQ/exec
 
 ## Código revisado por Andrés
 Andrés revisa los diffs de cada commit `[IA]`.
